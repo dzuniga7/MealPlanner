@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <!-- scaling depending on device -->
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/> 
+    <title>Minerva Meal Planner & Grocery List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        /* site style. good ole TWU */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #850928;
+            min-height: 100vh;
+            color: #000;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card h2 {
+            color: #850928;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 2px solid #850928;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+        
+        /* responsive layout for preferences input */
+        .preferences-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            font-size: 14px;
+            background-color: #fff;
+        }
+        /* optional pantry input section */
+        .pantry-section {
+            background: #f8f8f8;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pantry-section h3 {
+            color: #850928;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        /* get meals button */
+        .btn {
+            background: #850928;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #6d0721;
+        }
+        /* hidden until user clicks get meals */
+        .meal-suggestions {
+            display: none;
+        }
+        /* grid of meal cards */
+        .meal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        /* each meal card */
+        .meal-card {
+            background: #FFFFFF;
+            border: 2px solid #000;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .meal-card:hover {
+            border-color: #850928;
+            transform: translateY(-2px);
+        }
+
+        /* selected meal card highlight */
+        .meal-card.selected {
+            border-color: #28a745;
+            background: #f0fff4;
+        }
+
+        .meal-card h3 {
+            color: #850928;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* tag to show cook time */
+        .meal-card .cook-time {
+            background: #850928;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+        }
+
+        /* tag for pantry items in that meal */
+        .pantry-badge {
+            background: #ff9800;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            display: inline-block;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        /* short list of ingredients under meal */
+        .meal-card .ingredients {
+            font-size: 0.9rem;
+            color: #000;
+            margin-top: 8px;
+        }
+
+        /* ingredient matches */
+        .matched-items {
+            font-size: 0.85rem;
+            color: #ff9800;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        /* hidden until meals selected */
+        .grocery-list {
+            background: #FFFFFF;
+            border: 2px solid #000;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .grocery-list h3 {
+            color: #850928;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+
+        .grocery-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .grocery-item input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        /* stats at below grocery list */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        /* stat cards */
+        .stat-card {
+            background: #850928;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card h4 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            opacity: 0.9;
+        }
+
+        .category-header {
+            color: #850928;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 5px;
+            font-size: 1.2rem;
+        }
+
+        /* mobile tweaks */
+        @media (max-width: 768px) {
+            .preferences-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .meal-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Minerva Meal Planner & Grocery List</h1>
+            <p>Plan your meals, reduce waste, save money</p>
+        </div>
+        
+        <!-- preferences card -->
+        <div class="card">
+            <h2>Meal Preferences & Pantry</h2>
+            
+            <div class="preferences-grid">
+                <!-- total peeps-->
+                <div class="form-group">
+                    <label for="people">Number of People:</label>
+                    <select id="people">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                </div>
+                <!-- diet -->
+                <div class="form-group">
+                    <label for="diet">Dietary Preference:</label>
+                    <select id="diet">
+                        <option value="omnivore">Omnivore</option>
+                        <option value="vegetarian">Vegetarian</option>
+                        <option value="vegan">Vegan</option>
+                    </select>
+                </div>
+                <!-- budget -->
+                <div class="form-group">
+                    <label for="budget">Weekly Budget ($):</label>
+                    <input id="budget" max="500" min="20" type="number" value="100"/>
+                </div>
+                <!-- cook time -->
+                <div class="form-group">
+                    <label for="cookTime">Max Cook Time (minutes):</label>
+                    <select id="cookTime">
+                        <option value="20">20</option>
+                        <option value="25">25</option>
+                        <option value="30">30</option>
+                        <option value="35">35</option>
+                        <option value="40">40</option>
+                        <option value="45">45</option>
+                        <option value="50">50</option>
+                        <option value="55">55</option>
+                        <option value="60">60</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- pantry input -->
+            <div class="pantry-section">
+                <h3>Pantry Items (Optional)</h3>
+                <div class="form-group">
+                    <label for="pantryItems">Items you already have:</label>
+                    <input id="pantryItems" placeholder="e.g., rice, chicken, onions, garlic" type="text"/>
+                </div>
+            </div>
+            
+            <button class="btn" id="getMealsBtn">Get Meal Suggestions</button>
+        </div>
+        
+        <!-- meal suggestions, hidden until suggestions meet meal requirements -->
+        <div class="card meal-suggestions" id="mealSuggestions">
+            <h2>Recommended Meals</h2>
+            <div class="meal-grid" id="mealGrid"></div>
+            <button class="btn" id="generateListBtn" style="margin-top: 20px;">Generate Grocery List from Selected Meals</button>
+        </div>
+        
+        <!-- grocery list results, hidden until meals are selected -->
+        <div class="grocery-list" id="groceryList">
+            <h3>Your Grocery List</h3>
+            <div id="groceryContent"></div>
+            <!-- stats -->
+            <div class="stats">
+                <div class="stat-card">
+                    <h4 id="statMeals">0</h4>
+                    <p>Meals Selected</p>
+                </div>
+                <div class="stat-card">
+                    <h4 id="statCost">$0</h4>
+                    <p>Estimated Cost</p>
+                </div>
+                <div class="stat-card">
+                    <h4 id="statChecked">0/0</h4>
+                    <p>Items Checked</p>
+                </div>
+                <div class="stat-card">
+                    <h4 id="statSavings">0%</h4>
+                    <p>Pantry Items Used</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // all the meals and rough costs, cook times, and ingredients
+const allMeals = {
+    omnivore: [
+        { id: 'chicken-stir-fry', name: 'Chicken Stir Fry', time: 25, cost: 14, ingredients: ['chicken breast', 'bell peppers', 'onion', 'soy sauce', 'garlic', 'ginger', 'broccoli', 'carrots', 'sesame oil', 'rice', 'cornstarch'] },
+        { id: 'spaghetti-carbonara', name: 'Spaghetti Carbonara', time: 30, cost: 12, ingredients: ['spaghetti', 'eggs', 'bacon', 'parmesan cheese', 'black pepper', 'garlic', 'olive oil'] },
+        { id: 'beef-tacos', name: 'Beef Tacos', time: 25, cost: 16, ingredients: ['ground beef', 'taco shells', 'lettuce', 'tomatoes', 'cheddar cheese', 'sour cream', 'onion', 'taco seasoning', 'salsa', 'avocado'] },
+        { id: 'salmon-teriyaki', name: 'Salmon Teriyaki', time: 30, cost: 20, ingredients: ['salmon fillets', 'teriyaki sauce', 'broccoli', 'rice', 'sesame seeds', 'green onions', 'garlic', 'ginger', 'honey'] },
+        { id: 'chicken-caesar', name: 'Chicken Caesar Salad', time: 20, cost: 13, ingredients: ['chicken breast', 'romaine lettuce', 'caesar dressing', 'croutons', 'parmesan cheese', 'lemon', 'garlic', 'olive oil', 'black pepper'] },
+        { id: 'mushroom-risotto', name: 'Mushroom Risotto', time: 45, cost: 15, ingredients: ['arborio rice', 'mushrooms', 'onion', 'white wine', 'vegetable broth', 'parmesan cheese', 'butter', 'garlic', 'thyme', 'olive oil'] },
+        { id: 'chicken-quesadillas', name: 'Chicken Quesadillas', time: 20, cost: 11, ingredients: ['chicken breast', 'flour tortillas', 'cheddar cheese', 'bell peppers', 'onion', 'sour cream', 'salsa', 'black beans', 'olive oil'] },
+        { id: 'honey-garlic-chicken', name: 'Honey Garlic Chicken', time: 30, cost: 14, ingredients: ['chicken thighs', 'honey', 'garlic', 'soy sauce', 'rice vinegar', 'cornstarch', 'green onions', 'sesame seeds', 'rice', 'ginger'] },
+        { id: 'tuna-casserole', name: 'Tuna Casserole', time: 40, cost: 10, ingredients: ['canned tuna', 'pasta', 'cream of mushroom soup', 'peas', 'cheddar cheese', 'breadcrumbs', 'butter', 'onion', 'milk'] },
+        { id: 'beef-stew', name: 'Beef Stew', time: 60, cost: 22, ingredients: ['beef chuck', 'potatoes', 'carrots', 'onion', 'celery', 'beef broth', 'tomato paste', 'garlic', 'bay leaves', 'flour', 'peas'] },
+        { id: 'beef-stroganoff', name: 'Beef Stroganoff', time: 40, cost: 18, ingredients: ['beef sirloin', 'egg noodles', 'mushrooms', 'onion', 'beef broth', 'sour cream', 'flour', 'butter', 'garlic', 'paprika'] },
+        { id: 'beef-stir-fry', name: 'Beef Stir Fry', time: 25, cost: 17, ingredients: ['beef flank steak', 'soy sauce', 'bell peppers', 'broccoli', 'onion', 'garlic', 'ginger', 'cornstarch', 'sesame oil', 'rice'] },
+        { id: 'beef-fajitas', name: 'Beef Fajitas', time: 30, cost: 16, ingredients: ['beef skirt steak', 'flour tortillas', 'bell peppers', 'onion', 'lime', 'cumin', 'chili powder', 'garlic', 'olive oil', 'cilantro'] },
+        { id: 'shepards-pie', name: 'Shepherd\'s Pie', time: 50, cost: 19, ingredients: ['ground beef', 'potatoes', 'carrots', 'peas', 'onion', 'beef broth', 'tomato paste', 'garlic', 'butter', 'milk', 'cheddar cheese'] },
+        { id: 'beef-chili', name: 'Beef Chili', time: 45, cost: 15, ingredients: ['ground beef', 'kidney beans', 'tomatoes', 'onion', 'bell peppers', 'garlic', 'chili powder', 'cumin', 'beef broth', 'tomato paste'] }
+    ],
+    vegetarian: [
+        { id: 'vegetable-curry', name: 'Vegetable Curry', time: 40, cost: 11, ingredients: ['mixed vegetables', 'coconut milk', 'curry powder', 'rice', 'onion', 'garlic', 'ginger', 'tomatoes', 'chickpeas', 'cilantro'] },
+        { id: 'caprese-pasta', name: 'Caprese Pasta', time: 25, cost: 10, ingredients: ['pasta', 'cherry tomatoes', 'fresh mozzarella', 'basil', 'olive oil', 'garlic', 'balsamic vinegar', 'parmesan cheese', 'black pepper'] },
+        { id: 'mushroom-stroganoff', name: 'Mushroom Stroganoff', time: 35, cost: 12, ingredients: ['mushrooms', 'pasta', 'sour cream', 'onion', 'garlic', 'vegetable broth', 'flour', 'butter', 'parsley', 'white wine'] },
+        { id: 'veggie-burgers', name: 'Veggie Burgers', time: 30, cost: 9, ingredients: ['black beans', 'burger buns', 'lettuce', 'tomato', 'onion', 'breadcrumbs', 'eggs', 'avocado', 'mayo', 'cheddar cheese'] },
+        { id: 'veg-fried-rice', name: 'Vegetable Fried Rice', time: 25, cost: 8, ingredients: ['rice', 'mixed vegetables', 'eggs', 'soy sauce', 'garlic', 'ginger', 'green onions', 'sesame oil', 'carrots', 'peas'] },
+        { id: 'margherita-pizza', name: 'Margherita Pizza', time: 35, cost: 12, ingredients: ['pizza dough', 'marinara sauce', 'fresh mozzarella', 'basil', 'olive oil', 'garlic', 'parmesan cheese', 'tomatoes'] }
+    ],
+    vegan: [
+        { id: 'buddha-bowl', name: 'Buddha Bowl', time: 30, cost: 14, ingredients: ['quinoa', 'chickpeas', 'sweet potato', 'avocado', 'kale', 'tahini', 'lemon', 'olive oil', 'cherry tomatoes', 'cucumbers'] },
+        { id: 'lentil-curry', name: 'Lentil Curry', time: 40, cost: 8, ingredients: ['red lentils', 'coconut milk', 'curry powder', 'onion', 'garlic', 'ginger', 'tomatoes', 'spinach', 'rice', 'vegetable broth'] },
+        { id: 'vegan-chili', name: 'Vegan Chili', time: 50, cost: 9, ingredients: ['kidney beans', 'black beans', 'tomatoes', 'onion', 'garlic', 'bell peppers', 'corn', 'chili powder', 'cumin', 'vegetable broth'] },
+        { id: 'tofu-stir-fry', name: 'Tofu Stir Fry', time: 25, cost: 11, ingredients: ['tofu', 'mixed vegetables', 'soy sauce', 'rice', 'garlic', 'ginger', 'broccoli', 'bell peppers', 'sesame oil', 'green onions'] }
+    ]
+};
+
+// categorize ingredients for grocery list display
+const ingredientCategories = {
+    'Produce': ['bell peppers', 'onion', 'tomatoes', 'garlic', 'ginger', 'broccoli', 'carrots', 'lettuce', 'avocado', 'romaine lettuce', 'lemon', 'mushrooms', 'green onions', 'mixed vegetables', 'cherry tomatoes', 'basil', 'cilantro', 'parsley', 'kale', 'spinach', 'sweet potato', 'cucumbers', 'lime', 'tomato', 'celery'],
+    'Meat & Fish': ['chicken breast', 'ground beef', 'bacon', 'salmon fillets', 'chicken thighs', 'canned tuna', 'beef chuck', 'beef sirloin', 'beef flank steak', 'beef skirt steak'],
+    'Dairy & Eggs': ['eggs', 'parmesan cheese', 'cheddar cheese', 'sour cream', 'butter', 'heavy cream', 'mozzarella cheese', 'ricotta cheese', 'fresh mozzarella', 'milk', 'mayo'],
+    'Pantry Items': ['soy sauce', 'rice', 'cornstarch', 'spaghetti', 'black pepper', 'olive oil', 'taco shells', 'taco seasoning', 'salsa', 'teriyaki sauce', 'sesame seeds', 'sesame oil', 'caesar dressing', 'croutons', 'arborio rice', 'white wine', 'vegetable broth', 'breadcrumbs', 'marinara sauce', 'flour tortillas', 'black beans', 'honey', 'rice vinegar', 'pasta', 'cream of mushroom soup', 'coconut milk', 'curry powder', 'chickpeas', 'balsamic vinegar', 'flour', 'pizza dough', 'quinoa', 'tahini', 'red lentils', 'kidney beans', 'corn', 'chili powder', 'cumin', 'tofu', 'peas', 'burger buns', 'thyme', 'beef broth', 'tomato paste', 'bay leaves', 'egg noodles', 'paprika']
+};
+
+// track meals the user picked, holds the grocery items for the user from what they picked, and keep track of grocery list items checked off
+let selectedMeals = [];
+let groceryItems = {};
+let checkedItems = new Set();
+
+// normalize text for better matching
+function normalizeIngredient(ingredient) {
+    return ingredient.toLowerCase().trim();
+}
+
+// check if ingredients strings refer to same item
+function ingredientsMatch(mealIngredient, pantryItem) {
+    const mealNorm = normalizeIngredient(mealIngredient);
+    const pantryNorm = normalizeIngredient(pantryItem);
+    return mealNorm.includes(pantryNorm) || pantryNorm.includes(mealNorm);
+}
+
+// filter meals based on user input and pantry items input
+function getMeals() {
+    const diet = document.getElementById('diet').value;
+    const cookTime = parseInt(document.getElementById('cookTime').value);
+    const budget = parseInt(document.getElementById('budget').value);
+    const people = parseInt(document.getElementById('people').value);
+    
+    const pantryInput = document.getElementById('pantryItems').value;
+    const pantryItems = pantryInput ? pantryInput.split(',').map(i => i.trim()) : [];
+    
+    // create a pool of meals based on diet
+    let availableMeals = [];
+    if (diet === 'omnivore') {
+        availableMeals = [...allMeals.omnivore, ...allMeals.vegetarian, ...allMeals.vegan];
+    } else if (diet === 'vegetarian') {
+        availableMeals = [...allMeals.vegetarian, ...allMeals.vegan];
+    } else {
+        availableMeals = [...allMeals.vegan];
+    }
+    
+    // max cost per person bc budgeting is important
+    const maxCostPerMeal = budget / people;
+    let filteredMeals = availableMeals.filter(meal => 
+        meal.time <= cookTime && meal.cost <= maxCostPerMeal
+    );
+    
+    // determine how many ingredients are in the pantry for each meal, calculate total ingredients not needing to buy for that meal
+    filteredMeals = filteredMeals.map(meal => {
+        const matchedIngredients = [];
+        
+        if (pantryItems.length > 0) {
+            meal.ingredients.forEach(mealIng => {
+                pantryItems.forEach(pantryItem => {
+                    if (ingredientsMatch(mealIng, pantryItem) && !matchedIngredients.includes(pantryItem)) {
+                        matchedIngredients.push(pantryItem);
+                    }
+                });
+            });
+        }
+        
+        return {
+            ...meal,
+            matchedIngredients,
+            matchScore: matchedIngredients.length
+        };
+    });
+    
+    // prioritize meals that use pantry items above other meals that don't when generating meals
+    if (pantryItems.length > 0) {
+        filteredMeals.sort((a, b) => b.matchScore - a.matchScore);
+    }
+    
+    return { meals: filteredMeals, pantryItems };
+}
+
+// meal card stuff
+function displayMeals(meals) {
+    const mealGrid = document.getElementById('mealGrid');
+    mealGrid.innerHTML = '';
+    
+    // if no meals match user preference, tell the user
+    if (meals.length === 0) {
+        mealGrid.innerHTML = '<p style="text-align: center; grid-column: 1/-1;">No meals found, adjust your preferences</p>';
+        document.getElementById('mealSuggestions').style.display = 'block';
+        return;
+    }
+
+    // meal card for each matched meal
+    meals.forEach(meal => {
+        const card = document.createElement('div');
+        card.className = 'meal-card';
+        card.dataset.mealId = meal.id;
+        
+        const hasPantryItems = meal.matchedIngredients && meal.matchedIngredients.length > 0;
+        
+        // lets user know how many pantry items will be used for that meal
+        let badges = '';
+        if (hasPantryItems) {
+            badges += '<span class="pantry-badge">Uses ' + meal.matchedIngredients.length + ' pantry item' + (meal.matchedIngredients.length > 1 ? 's' : '') + '</span>';
+        }
+        
+        let matchedText = '';
+        if (hasPantryItems) {
+            const uniqueMatched = [...new Set(meal.matchedIngredients)];
+            matchedText = '<div class="matched-items">Save money on: ' + uniqueMatched.join(', ') + '</div>';
+        }
+        
+        // build the meal card so its so pretty
+        card.innerHTML = '<div class="cook-time">' + meal.time + ' min</div>' +
+            '<h3>' + meal.name + '</h3>' +
+            '<p><strong>$' + meal.cost + '</strong> (estimated cost per person)</p>' +
+            badges +
+            matchedText +
+            '<div class="ingredients"><strong>Ingredients:</strong> ' + meal.ingredients.join(', ') + '</div>';
+        
+        card.addEventListener('click', function() {
+            toggleMealSelection(meal);
+        });
+        mealGrid.appendChild(card);
+    });
+    
+    document.getElementById('mealSuggestions').style.display = 'block';
+}
+
+// select and deselect meals stuff
+function toggleMealSelection(meal) {
+    const index = selectedMeals.findIndex(m => m.id === meal.id);
+    
+    if (index > -1) {
+        selectedMeals.splice(index, 1);
+    } else {
+        selectedMeals.push(meal);
+    }
+    
+    // update meal card if selected or not
+    document.querySelectorAll('.meal-card').forEach(function(card) {
+        const mealId = card.dataset.mealId;
+        const isSelected = selectedMeals.find(m => m.id === mealId);
+        
+        if (isSelected) {
+            card.classList.add('selected');
+        } else {
+            card.classList.remove('selected');
+        }
+    });
+    
+    updateStats();
+}
+
+// grocery list stuff
+// if user didn't select a meal, let them know
+function generateGroceryList() {
+if (selectedMeals.length === 0) {
+    document.getElementById('groceryContent').innerHTML =
+        '<p style="text-align: center; grid-column: 1/-1;">No grocery list available. Select at least one meal.</p>';
+    document.getElementById('groceryList').style.display = 'block';
+    return;
+}
+
+    // normalize pantry items for matching
+    const pantryInput = document.getElementById('pantryItems').value;
+    const pantryItems = pantryInput ? pantryInput.split(',').map(i => normalizeIngredient(i)) : [];
+    
+    groceryItems = {};
+    checkedItems.clear();
+    
+    // add ingredients to grocery list if not in pantry, save money my friend
+    selectedMeals.forEach(function(meal) {
+        meal.ingredients.forEach(function(ingredient) {
+            const hasInPantry = pantryItems.some(function(pantryItem) {
+                return ingredientsMatch(ingredient, pantryItem);
+            });
+            
+            if (!hasInPantry) {
+                if (groceryItems[ingredient]) {
+                    groceryItems[ingredient]++;
+                } else {
+                    groceryItems[ingredient] = 1;
+                }
+            }
+        });
+    });
+    
+    // grocery list display
+    displayGroceryList();
+    updateStats();
+    document.getElementById('groceryList').style.display = 'block';
+    document.getElementById('groceryList').scrollIntoView({ behavior: 'smooth' });
+}
+
+// make list easier to read with categories, less walking around store
+function displayGroceryList() {
+    const content = document.getElementById('groceryContent');
+    
+    const categorized = {
+        'Produce': [],
+        'Meat & Fish': [],
+        'Dairy & Eggs': [],
+        'Pantry Items': []
+    };
+    
+    // categorize ingredients
+    Object.keys(groceryItems).forEach(function(item) {
+        let found = false;
+        for (let category in ingredientCategories) {
+            if (ingredientCategories[category].includes(item)) {
+                categorized[category].push({ name: item, qty: groceryItems[item] });
+                found = true;
+                break;
+            }
+        }
+        // if can't match, just throw it in pantry items category
+        if (!found) {
+            categorized['Pantry Items'].push({ name: item, qty: groceryItems[item] });
+        }
+    });
+    
+    let html = '';
+    // category section visual
+    for (let category in categorized) {
+        if (categorized[category].length > 0) {
+            html += '<h4 class="category-header">' + category + '</h4>';
+            categorized[category].forEach(function(item) {
+                const checked = checkedItems.has(item.name) ? 'checked' : '';
+                html += '<div class="grocery-item">' +
+                    '<div style="display: flex; align-items: center;">' +
+                    '<input type="checkbox" ' + checked + ' data-item="' + item.name + '">' +
+                    '<span>' + item.name + '</span>' +
+                    '</div>' +
+                    '<span style="color: #000000; font-weight: bold;">Qty: ' + item.qty + '</span>' +
+                    '</div>';
+            });
+        }
+    }
+    
+    // if no groceries needed due to having all ingredients
+    if (html === '') {
+        html = '<p style="text-align: center;">You have all ingredients in your pantry</p>';
+    }
+    
+    content.innerHTML = html;
+    
+    // listener for checking off grocery list
+    content.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+        cb.addEventListener('change', function() {
+            if (this.checked) {
+                checkedItems.add(this.dataset.item);
+            } else {
+                checkedItems.delete(this.dataset.item);
+            }
+            updateStats();
+        });
+    });
+}
+
+// calculate total pantry items used based on selected meals, show percent of pantry items used
+function calculatePantryUsage() {
+    const pantryInput = document.getElementById('pantryItems').value;
+    const pantryItems = pantryInput ? pantryInput.split(',').map(i => i.trim()) : [];
+    
+    if (pantryItems.length === 0) return 0;
+    
+    const usedPantry = new Set();
+    
+    selectedMeals.forEach(function(meal) {
+        pantryItems.forEach(function(pantryItem) {
+            meal.ingredients.forEach(function(mealIng) {
+                if (ingredientsMatch(mealIng, pantryItem)) {
+                    usedPantry.add(pantryItem);
+                }
+            });
+        });
+    });
+    
+    return Math.round((usedPantry.size / pantryItems.length) * 100);
+}
+
+// update stats at bottom of list
+function updateStats() {
+    const totalMeals = selectedMeals.length;
+    const totalCost = selectedMeals.reduce(function(sum, meal) {
+        return sum + meal.cost;
+    }, 0);
+    const totalItems = Object.keys(groceryItems).length;
+    const checkedCount = checkedItems.size;
+    const pantryUsage = calculatePantryUsage();
+    
+    document.getElementById('statMeals').textContent = totalMeals;
+    document.getElementById('statCost').textContent = '$' + totalCost;
+    document.getElementById('statChecked').textContent = checkedCount + '/' + totalItems;
+    document.getElementById('statSavings').textContent = pantryUsage + '%';
+}
+
+// hook up button events and initialize
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('getMealsBtn').addEventListener('click', function() {
+        const result = getMeals();
+        displayMeals(result.meals);
+        selectedMeals = [];
+        groceryItems = {};
+        checkedItems.clear();
+        document.getElementById('groceryList').style.display = 'none';
+        updateStats();
+    });
+
+    document.getElementById('generateListBtn').addEventListener('click', generateGroceryList);
+    
+    updateStats();
+});
+</script>
+
+</body>
+</html>
